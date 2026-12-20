@@ -136,3 +136,29 @@ Kalau yang ditemukan kredensial asli, urutannya seperti ini:
 - [`bukti/gitleaks-report.json`](bukti/gitleaks-report.json): laporan JSON scan riwayat commit, berisi 1 temuan lengkap dengan hash commit, author, dan tanggal. Nilai secret sudah di-redact.
 - [`bukti/gitleaks-scan-output.txt`](bukti/gitleaks-scan-output.txt): output terminal lengkap, berisi jumlah commit, scan riwayat, dan scan working tree.
 - [`bukti/gitleaks-scan-terminal.png`](bukti/gitleaks-scan-terminal.png): gambar output terminal yang sama, dirender dari rekaman `script`.
+
+## Hasil Bagian 2: GitHub Secrets dan workflow Actions (Anggota 2)
+
+### Implementasi workflow
+
+Workflow di [`.github/workflows/tugas-14-ci-example.yml`](../.github/workflows/tugas-14-ci-example.yml) dilengkapi agar menerima secret `DUMMY_API_KEY` dari pengaturan repositori melalui blok `env:` (`DUMMY_API_KEY: ${{ secrets.DUMMY_API_KEY }}`). Workflow ini terpicu otomatis saat ada perubahan di folder `tugas-14-keamanan-cloud/` atau dapat dijalankan manual melalui `workflow_dispatch` di tab Actions.
+
+Langkah yang dijalankan pada job `demo-secret-usage`:
+
+1. Memeriksa apakah `$DUMMY_API_KEY` sudah terisi. Jika kosong, job langsung berhenti dengan kode keluar `1` dan menampilkan pesan bahwa secret belum diatur di Settings.
+2. Menghitung panjang karakter API key (`${#DUMMY_API_KEY}`) dan 12 karakter pertama hash SHA-256-nya sebagai verifikasi bahwa nilai secret benar-benar masuk ke runner tanpa menampilkan nilai aslinya.
+3. Mengirim simulasi HTTP request menggunakan `curl` dengan header `X-Dummy-Key: $DUMMY_API_KEY` dan hanya mencetak kode status HTTP.
+4. Menjalankan uji masking (`echo "Uji masking log GitHub Actions: $DUMMY_API_KEY"`) untuk memastikan runner otomatis mengganti nilai secret dengan `***` sebelum log ditulis.
+
+### Mekanisme masking GitHub Actions dan keterbatasannya
+
+GitHub Actions menyimpan secret dalam bentuk terenkripsi (libsodium) dan baru mendekripsinya di dalam runner ketika job berjalan. Sebelum langkah job dimulai, runner mendaftarkan nilai seluruh secret yang dirujuk oleh workflow ke filter log internalnya. Setiap baris output stdout dan stderr yang melewati runner akan dipindai terhadap kecocokan string dengan daftar secret tersebut; jika ditemukan kecocokan persis, runner langsung menggantinya dengan `***` sebelum mengirim log ke server GitHub.
+
+Mekanisme ini merupakan lapisan pengaman tambahan, bukan jaminan mutlak, karena memiliki beberapa keterbatasan:
+
+1. **Transformasi atau encoding ulang:** Filter masking hanya mencocokkan nilai mentah secret. Jika skrip melakukan encoding ulang (misalnya `echo "$DUMMY_API_KEY" | base64`), membalik urutan huruf, atau mencetaknya dalam format hex/URL-encoded, string hasil transformasi tidak cocok dengan nilai asli sehingga lolos ke log dalam bentuk yang mudah didekode kembali.
+2. **Pemecahan karakter (substring):** Jika skrip memecah secret menjadi potongan kecil (misalnya menyisipkan spasi di antara tiap karakter atau mencetak separuh bagian saja), filter tidak mengenalinya sebagai secret utuh dan teks tetap tampil di log.
+3. **Secret terstruktur (JSON atau multiline):** Untuk secret berupa objek JSON atau kunci multi-baris, nilai yang didaftarkan adalah string utuh. Jika skrip hanya mencetak satu field di dalam JSON tersebut, field itu bisa lolos dari filter masking.
+4. **Kebocoran lewat jalur di luar log:** Masking hanya berlaku pada log konsol. Jika skrip menulis nilai secret ke file artefak build, mengirimkannya ke endpoint eksternal yang tidak tepercaya, atau mencetaknya ke komentar pull request, nilai secret tetap bocor.
+
+Karena keterbatasan tersebut, praktik terbaiknya adalah tidak pernah mencoba mencetak secret ke log, hanya meneruskan secret ke step yang benar-benar membutuhkannya, dan tetap memvalidasi seluruh kode workflow sebelum di-merge.
