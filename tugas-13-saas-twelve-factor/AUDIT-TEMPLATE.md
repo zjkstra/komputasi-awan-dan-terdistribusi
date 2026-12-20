@@ -76,8 +76,25 @@ Versi di atas adalah versi terbaru saat pengujian. Kalau nanti perlu upgrade, ub
 
 ## Factor III — Config
 
-**Temuan 1:** [kredensial/endpoint apa yang hardcoded?]
-**Perbaikan 1:** [bagaimana caranya lewat environment variable]
+**Temuan 1:**
+
+Di `bad_app.py`, tiga konfigurasi yang bersifat sensitif dan berbeda antar-lingkungan ditulis langsung di dalam kode:
+
+1. `DATABASE_URL` di baris 14 berisi alamat host database internal (`db.internal.foodgo.com:5432/orders`) sekaligus kredensial login (`admin:SuperSecret123`).
+2. `PAYMENT_API_KEY` di baris 15 berisi kunci API produksi berawalan `sk_live_`.
+3. Endpoint payment gateway (`https://api.paymentgateway.example.com/v1/notify`) di baris 23 ditulis langsung di dalam fungsi `kirim_notifikasi_pembayaran()`, sehingga tidak bisa diarahkan ke server sandbox atau staging tanpa mengubah kode sumber.
+
+Menyimpan konfigurasi langsung di kode sumber berisiko tinggi. Begitu file tersebut ter-commit ke repositori publik, bot pemindai otomatis dapat menemukan kredensial dalam hitungan menit. Jika `PAYMENT_API_KEY` atau password database yang bocor adalah kunci asli, pihak luar dapat membuat transaksi palsu atau mengakses data pesanan pelanggan. Selain itu, setiap perubahan password atau perpindahan dari lingkungan development ke produksi memaksa developer mengedit kode dan membuat commit baru.
+
+**Perbaikan 1:**
+
+Di `app/fixed_app.py`, seluruh kredensial dan endpoint dipindahkan ke environment variable menggunakan `os.environ.get()`.
+
+1. `DATABASE_URL` dan `PAYMENT_API_KEY` dibaca lewat fungsi `ambil_env_wajib()`. Jika salah satu variabel belum diset di sistem, aplikasi langsung berhenti dengan `RuntimeError` disertai nama variabel yang kosong, sehingga kesalahan konfigurasi langsung terdeteksi sebelum aplikasi berjalan.
+2. Endpoint payment gateway dibaca dari `PAYMENT_GATEWAY_URL` dengan nilai bawaan `https://api.paymentgateway.example.com/v1/notify` agar mudah diganti ke URL sandbox saat pengujian tanpa menyentuh kode.
+3. Dengan pemisahan ini, kode `fixed_app.py` aman disimpan di repositori publik karena tidak menyimpan rahasia apa pun. Nilai asli cukup disuntikkan melalui environment variable di server atau file `.env` lokal yang masuk ke `.gitignore`.
+
+Pada pengujian `fixed_app.py` (20 Desember 2026), menjalankan file tanpa mengatur environment variable langsung menghasilkan `RuntimeError: Environment variable DATABASE_URL belum diset.`. Setelah `DATABASE_URL` dan `PAYMENT_API_KEY` diisi lewat environment variable, aplikasi berhasil membaca alamat database sesuai nilai env var tanpa ada kredensial yang tertulis di kode.
 
 **Temuan 2:** [path lokal apa yang hardcoded?]
 **Perbaikan 2:** [...]
