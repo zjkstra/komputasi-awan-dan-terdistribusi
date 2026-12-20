@@ -170,3 +170,20 @@ Bukti di folder `bukti/`:
 | `anggota1_rabbitmq_get_message.png` | Isi dua pesan: `delivery_mode: 2`, `content_type: application/json`, dan payload JSON. Diambil dengan mode "Nack message requeue true", jadi pesannya kembali ke queue |
 | `anggota1_log_sensor_publisher.txt` | Log publisher selama 4 menit, termasuk saat broker di-restart |
 | `anggota1_uji_restart_broker.txt` | Jumlah pesan sebelum dan sesudah RabbitMQ di-restart |
+
+### Anggota 2: processor dan penyimpanan MinIO
+
+#### Alur kerja processor ke object storage MinIO
+
+`processor/consumer_to_storage.py` berperan sebagai consumer yang mengambil pesan dari queue `data_sensor` di RabbitMQ lalu menyimpannya sebagai object JSON ke MinIO (`localhost:9000`), yang menyediakan API kompatibel dengan Amazon S3.
+
+1. Saat program dimulai, `pastikan_bucket_ada()` memeriksa apakah bucket `smart-city-data` sudah ada menggunakan `minio_client.bucket_exists(BUCKET_NAME)`. Jika belum ada, bucket dibuat otomatis lewat `minio_client.make_bucket(BUCKET_NAME)`.
+2. `main()` membuka koneksi ke RabbitMQ, mendeklarasikan ulang queue `data_sensor` dengan `durable=True` agar cocok dengan konfigurasi publisher, dan mengatur `basic_qos(prefetch_count=1)` supaya consumer memproses satu pesan pada satu waktu sebelum menerima pesan berikutnya.
+3. Setiap pesan yang masuk ke `callback()` di-parse dari JSON lalu diteruskan ke `simpan_ke_minio()`. Payload di-encode ke byte UTF-8 dan diunggah lewat `minio_client.put_object()` dengan `content_type="application/json"`.
+4. Penamaan object mengikuti pola `<sensor_id>/<YYYYMMDD-HHMMSS-ffffff>.json` (misalnya `sensor-udara-01/20261220-195012-123456.json`). Prefix `sensor_id` mengelompokkan data secara logis per sensor di dashboard MinIO, sedangkan timestamp hingga mikrodetik mencegah nama file bentrok ketika pesan diproses cepat.
+
+#### Peran manual `basic_ack` untuk reliabilitas data
+
+Consumer didaftarkan dengan `auto_ack=False`, dan pemanggilan `ch.basic_ack(delivery_tag=method.delivery_tag)` sengaja diletakkan di akhir `callback()`, tepat setelah `simpan_ke_minio(pesan)` selesai tanpa error.
+
+Dengan pola ini, RabbitMQ baru menghapus pesan dari queue setelah data benar-benar tersimpan di MinIO. Jika processor mati mendadak atau koneksi ke MinIO terputus di tengah proses penyimpanan, `basic_ack` tidak pernah terkirim. RabbitMQ mendeteksi consumer terputus dan mengembalikan pesan tersebut ke status Ready untuk diproses ulang ketika processor menyala lagi. Mekanisme ini memberi jaminan *at-least-once delivery* sehingga data sensor tidak hilang akibat kegagalan processor.
