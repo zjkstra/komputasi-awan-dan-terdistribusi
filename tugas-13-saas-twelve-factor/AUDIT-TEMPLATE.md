@@ -94,7 +94,7 @@ Di `app/fixed_app.py`, seluruh kredensial dan endpoint dipindahkan ke environmen
 2. Endpoint payment gateway dibaca dari `PAYMENT_GATEWAY_URL` dengan nilai bawaan `https://api.paymentgateway.example.com/v1/notify` agar mudah diganti ke URL sandbox saat pengujian tanpa menyentuh kode.
 3. Dengan pemisahan ini, kode `fixed_app.py` aman disimpan di repositori publik karena tidak menyimpan rahasia apa pun. Nilai asli cukup disuntikkan melalui environment variable di server atau file `.env` lokal yang masuk ke `.gitignore`.
 
-Pada pengujian `fixed_app.py` (20 Desember 2026), menjalankan file tanpa mengatur environment variable langsung menghasilkan `RuntimeError: Environment variable DATABASE_URL belum diset.`. Setelah `DATABASE_URL` dan `PAYMENT_API_KEY` diisi lewat environment variable, aplikasi berhasil membaca alamat database sesuai nilai env var tanpa ada kredensial yang tertulis di kode.
+Pada pengujian `fixed_app.py` (20 Desember 2026), menjalankan file tanpa mengatur environment variable langsung menghasilkan `RuntimeError: Environment variable DATABASE_URL belum diset.`. Setelah `DATABASE_URL` dan `PAYMENT_API_KEY` diisi lewat environment variable, aplikasi berhasil membaca alamat database sesuai nilai env var tanpa ada kredensial yang tertulis di kode. Log hasil pengujian lengkap tersimpan di `bukti/anggota2-uji-config-env.txt`.
 
 **Temuan 2:** [path lokal apa yang hardcoded?]
 **Perbaikan 2:** [...]

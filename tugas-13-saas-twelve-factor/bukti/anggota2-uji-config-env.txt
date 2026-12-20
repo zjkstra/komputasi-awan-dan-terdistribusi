@@ -1,0 +1,12 @@
+=== Uji Validasi Config Environment Variable (Tugas 13) ===
+Waktu: 2026-12-20 21:13:57
+
+--- Uji 1: Menjalankan fixed_app.py tanpa environment variable ---
+Hasil: RuntimeError: Environment variable DATABASE_URL belum diset.
+
+--- Uji 2: Menjalankan fixed_app.py dengan env var diset ---
+Stdout: Menghubungkan ke database: postgresql://dev:devpass@localhost:5432/orders_dev
+DATABASE_URL terbaca: postgresql://dev:devpass@localhost:5432/orders_dev
+PAYMENT_GATEWAY_URL terbaca: https://sandbox.paymentgateway.example.com/v1/notify
+Panjang PAYMENT_API_KEY terbaca: 25 karakter
+Catatan tahap LOG_PATH (bagian Anggota 3): FileNotFoundError: [Errno 2] No such file or directory: '/Users/developer-a/foodgo/logs/app.log'
