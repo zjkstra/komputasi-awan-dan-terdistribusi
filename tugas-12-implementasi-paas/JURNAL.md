@@ -9,7 +9,8 @@
   2. Mengatur **Root Directory** ke `tugas-12-implementasi-paas/app/` agar Render membaca `app.py` dan `requirements.txt` pada folder Tugas 12, bukan root repositori.
   3. Mengisi **Build Command** dengan `pip install -r requirements.txt` dan **Start Command** dengan `gunicorn app:app --bind 0.0.0.0:$PORT`.
   4. Memilih paket **Free** ($0/bulan, 0.1 CPU, 512 MB RAM) lalu menekan **Deploy web service** hingga status berubah menjadi Live.
-- Catatan operasional: Pada tier Free, instance otomatis masuk mode sleep setelah 15 menit tanpa trafik, sehingga request pertama setelah jeda lama membutuhkan waktu beberapa puluh detik untuk bangun kembali.
+- Hasil yang berhasil dilakukan: Render menjalankan `gunicorn app:app --bind 0.0.0.0:$PORT` (gunicorn 22.0.0, worker `sync`, `WEB_CONCURRENCY=1`), bind ke port `10000`, dan memublikasikan layanan pada `https://komputasi-awan-dan-terdistribusi.onrender.com`. Request ke `/` dan `/health` tercatat `200 OK` pada log aplikasi Render. Bukti konfigurasi dan log deploy tersimpan di `bukti/anggota2-render-config.png` dan `bukti/bukti-deploy-berhasil.png`.
+- Catatan operasional: Pada tier Free, instance otomatis masuk mode sleep setelah 15 menit tanpa trafik, sehingga request pertama setelah jeda lama membutuhkan waktu sekitar 50 detik atau lebih untuk bangun kembali.
 
 ## Link aplikasi aktif
 - https://komputasi-awan-dan-terdistribusi.onrender.com (endpoint health: https://komputasi-awan-dan-terdistribusi.onrender.com/health)

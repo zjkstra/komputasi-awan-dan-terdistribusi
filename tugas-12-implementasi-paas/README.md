@@ -98,11 +98,13 @@ Aplikasi dideploy menggunakan layanan **Web Service** pada tier gratis (**Free**
 | Start Command | `gunicorn app:app --bind 0.0.0.0:$PORT` |
 | Compute | Free ($0/bulan, 0.1 CPU, 512 MB RAM) |
 
-Setelah status service menjadi Live, pengujian ke `/health` mengembalikan `HTTP 200 OK` dengan header `x-render-origin-server: gunicorn` dan payload JSON `{"status":"ok","timestamp":"...+00:00"}` (zona waktu server UTC).
+Setelah status service menjadi Live, log aplikasi Render menunjukkan gunicorn 22.0.0 berjalan dengan `WEB_CONCURRENCY=1`, worker `sync`, dan bind otomatis ke `http://0.0.0.0:10000` sesuai nilai default `$PORT` dari Render. Pengujian ke `/` dan `/health` sama-sama mengembalikan `HTTP 200 OK`, dengan header `x-render-origin-server: gunicorn` serta payload JSON `{"status":"ok","timestamp":"...+00:00"}` (zona waktu server UTC).
 
-### Bukti konfigurasi dashboard
+### Bukti konfigurasi dashboard dan deploy berhasil
 
 ![Konfigurasi Web Service di Render](bukti/anggota2-render-config.png)
+
+![Log deploy live di Render](bukti/bukti-deploy-berhasil.png)
 
 ## Struktur Submission
 
