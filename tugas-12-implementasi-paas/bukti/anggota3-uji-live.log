@@ -1,0 +1,101 @@
+
+========== Lingkungan ==========
+Waktu uji : 2026-12-20 21:42:48 +07 (UTC+0700)
+OS        : Linux 6.18.44-fc-v3140
+curl      : curl 8.5.0
+URL       : https://komputasi-awan-dan-terdistribusi.onrender.com
+
+========== L0: bangunkan aplikasi dulu ==========
+Aplikasi aktif: /health = 200 setelah 1 detik
+
+========== L1: GET / lewat HTTPS ==========
+$ curl -si https://komputasi-awan-dan-terdistribusi.onrender.com/
+HTTP/2 200 
+date: Sun, 20 Dec 2026 14:42:49 GMT
+content-type: text/html; charset=utf-8
+rndr-id: a4d61891-38a8-4a64
+server: cloudflare
+vary: Accept-Encoding
+x-render-origin-server: gunicorn
+cf-cache-status: DYNAMIC
+cf-ray: a6cf6a74ac55b154-IAD
+alt-svc: h3=":443"; ma=86400
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Kelompok X - Tugas 12 PaaS</title>
+</head>
+<body style="font-family: sans-serif; max-width: 40rem; margin: 3rem auto;">
+  <h1>Kelompok X</h1>
+  <p>Tugas 12: Implementasi PaaS (FoodGo)</p>
+  <p>Waktu server: <strong>2026-12-20 14:42:49 UTC (UTC+0000)</strong></p>
+  <p>Cek status: <a href="/health">/health</a></p>
+</body>
+</html>
+
+(waktu total: 0.534295 s, http: 200)
+(exit curl: 0)
+Judul halaman: Kelompok X
+
+========== L2: GET /health lewat HTTPS ==========
+$ curl -si https://komputasi-awan-dan-terdistribusi.onrender.com/health
+HTTP/2 200 
+date: Sun, 20 Dec 2026 14:42:51 GMT
+content-type: application/json
+rndr-id: 733c6dff-f7e3-44eb
+server: cloudflare
+vary: Accept-Encoding
+x-render-origin-server: gunicorn
+cf-cache-status: DYNAMIC
+cf-ray: a6cf6a7b9a49b87a-IAD
+alt-svc: h3=":443"; ma=86400
+
+{"status":"ok","timestamp":"2026-12-20T14:42:50.944845+00:00"}
+
+(waktu total: 0.354154 s, http: 200)
+(exit curl: 0)
+JSON valid: status = ok | timestamp = 2026-12-20T14:42:51.309182+00:00 | offset = 0:00:00
+# Offset +00:00 berarti jam server Render memakai UTC (7 jam di belakang WIB).
+
+========== L3: HTTP polos dialihkan ke HTTPS ==========
+$ curl -sI http://komputasi-awan-dan-terdistribusi.onrender.com/health
+HTTP/1.1 301 Moved Permanently
+location: https://komputasi-awan-dan-terdistribusi.onrender.com/health
+server: cloudflare
+$ curl -sL -o /dev/null -w '%{url_effective} %{http_code}' http://komputasi-awan-dan-terdistribusi.onrender.com/health
+https://komputasi-awan-dan-terdistribusi.onrender.com/health 200
+
+========== L4: sertifikat TLS ==========
+$ curl -sv -o /dev/null https://komputasi-awan-dan-terdistribusi.onrender.com/
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519 / id-ecPublicKey
+*  subject: CN=onrender.com
+*  start date: Nov 19 21:53:13 2026 GMT
+*  expire date: Feb 17 22:53:10 2027 GMT
+*  subjectAltName: host "komputasi-awan-dan-terdistribusi.onrender.com" matched cert's "*.onrender.com"
+*  issuer: C=US; O=Google Trust Services; CN=WE1
+*  SSL certificate verify ok.
+verifikasi sertifikat oleh curl (0 = sah): 0
+# Sertifikat ini tidak kami pasang sendiri: Render yang menerbitkan dan memperbaruinya.
+
+========== L5: header dari platform ==========
+$ curl -sI https://komputasi-awan-dan-terdistribusi.onrender.com/health
+HTTP/2 200 
+rndr-id: 4651085f-3f77-406a
+server: cloudflare
+x-render-origin-server: gunicorn
+cf-ray: a6cf6a8ab80ba9d0-IAD
+alt-svc: h3=":443"; ma=86400
+# server: cloudflare = edge/proxy platform yang menerima koneksi publik.
+# x-render-origin-server: gunicorn = start command kami yang menjawab di belakangnya.
+
+========== L6: path yang tidak ada ==========
+$ curl -s -o /dev/null -w '%{http_code}' https://komputasi-awan-dan-terdistribusi.onrender.com/tidak-ada
+404
+
+========== Screenshot ==========
+screenshot https://komputasi-awan-dan-terdistribusi.onrender.com/ -> bukti/anggota3-live-index.png
+screenshot https://komputasi-awan-dan-terdistribusi.onrender.com/health -> bukti/anggota3-live-health.png
+
+========== Selesai ==========

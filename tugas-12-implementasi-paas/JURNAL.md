@@ -31,16 +31,6 @@ Semua uji dijalankan dengan `bash bukti/anggota1-uji-lokal.sh` pada 20 Desember 
 
 Baris `GET /favicon.ico ... 404` di log T1 muncul karena Chromium meminta favicon saat mengambil screenshot, dan aplikasi ini memang tidak punya favicon. Bar abu-abu berisi URL dan waktu pengambilan di atas tiap screenshot ditambahkan oleh skrip, karena Chromium headless tidak menampilkan address bar.
 
-## Verifikasi live Anggota 3 (Duarte Sebastian)
-
-- Verifikasi dijalankan dengan `bash bukti/anggota3-uji-live.sh` pada 20 Desember 2026 pukul 21.42 WIB. Hasilnya tersimpan di `bukti/anggota3-uji-live.log`, `bukti/anggota3-live-index.png`, dan `bukti/anggota3-live-health.png`.
-- `/` dan `/health` menjawab `HTTP/2 200` lewat HTTPS. JSON `/health` valid dengan offset `+00:00`, jadi jam server Render memakai UTC.
-- `http://` dialihkan `301` ke `https://`. Sertifikat `*.onrender.com` diterbitkan Google Trust Services dan berlaku sampai 17 Februari 2027. Kami tidak mengonfigurasi sertifikat apa pun.
-- Header `server: cloudflare` dan `x-render-origin-server: gunicorn` menunjukkan proxy platform berada di depan gunicorn dari start command kami.
-- Tidak ada error. Satu catatan teknis: saat skrip dijalankan di balik proxy HTTP, `curl -si` ikut menampilkan baris `HTTP/1.1 200 Connection Established` milik proxy, bukan milik Render. Skrip memakai `--suppress-connect-headers` supaya baris itu tidak masuk log.
-- Waktu bangun dari sleep belum terukur, karena saat uji aplikasi sudah aktif (`/health` menjawab dalam 1 detik). Untuk mengukurnya, biarkan aplikasi tanpa akses lebih dari 15 menit, lalu jalankan `bash bukti/anggota3-uji-live.sh bangun`.
-- Prosedur membangunkan aplikasi sebelum penilaian ada di `README.md`, bagian "Cara membangunkan aplikasi sebelum penilaian".
-
 ### Pemeriksaan `requirements.txt`
 
 `requirements.txt` sudah berisi `flask==3.0.3` dan `gunicorn==22.0.0`, dan `pip check` tidak menemukan dependency yang rusak. Flask dipakai aplikasi, sedangkan gunicorn hanya dipakai start command di PaaS. Versi keduanya tidak kami ubah. Data advisory di PyPI yang kami cek pada 20 Desember 2026:
@@ -54,6 +44,16 @@ Baris `GET /favicon.ico ... 404` di log T1 muncul karena Chromium meminta favico
 - Anggota 3: halaman `/` dan `/health` menampilkan offset zona waktu server. Kalau jam di halaman live 7 jam di belakang WIB dengan offset `+00:00`, berarti server memakai UTC dan aplikasinya tidak salah. `/health` juga bisa dipakai untuk membangunkan service. Render menidurkan service free setelah 15 menit tanpa traffic, dan butuh sekitar satu menit untuk bangun lagi ([Render: Free](https://render.com/docs/free)).
 - Anggota 4: virtualenv uji dibuat di folder sementara dan dihapus setelah skrip selesai, jadi `app/` hanya berisi `app.py` dan `requirements.txt`. Siapa pun yang mengikuti langkah uji lokal di README (`python3 -m venv venv` di dalam `app/`) akan menghasilkan `app/venv/`, jadi folder itu perlu masuk `.gitignore`.
 - Semua: `NAMA_KELOMPOK` di `app/app.py` masih placeholder `Kelompok X`. Setelah nama kelompok diganti, jalankan ulang `bash bukti/anggota1-uji-lokal.sh` supaya log dan kedua screenshot ikut memakai nama baru.
+
+## Verifikasi live Anggota 3 (Duarte Sebastian)
+
+- Verifikasi dijalankan dengan `bash bukti/anggota3-uji-live.sh` pada 20 Desember 2026 pukul 21.42 WIB. Hasilnya tersimpan di `bukti/anggota3-uji-live.log`, `bukti/anggota3-live-index.png`, dan `bukti/anggota3-live-health.png`.
+- `/` dan `/health` menjawab `HTTP/2 200` lewat HTTPS. JSON `/health` valid dengan offset `+00:00`, jadi jam server Render memakai UTC.
+- `http://` dialihkan `301` ke `https://`. Sertifikat `*.onrender.com` diterbitkan Google Trust Services dan berlaku sampai 17 Februari 2027. Kami tidak mengonfigurasi sertifikat apa pun.
+- Header `server: cloudflare` dan `x-render-origin-server: gunicorn` menunjukkan proxy platform berada di depan gunicorn dari start command kami.
+- Tidak ada error. Satu catatan teknis: saat skrip dijalankan di balik proxy HTTP, `curl -si` ikut menampilkan baris `HTTP/1.1 200 Connection Established` milik proxy, bukan milik Render. Skrip memakai `--suppress-connect-headers` supaya baris itu tidak masuk log.
+- Waktu bangun dari sleep belum terukur, karena saat uji aplikasi sudah aktif (`/health` menjawab dalam 1 detik). Untuk mengukurnya, biarkan aplikasi tanpa akses lebih dari 15 menit, lalu jalankan `bash bukti/anggota3-uji-live.sh bangun`.
+- Prosedur membangunkan aplikasi sebelum penilaian ada di `README.md`, bagian "Cara membangunkan aplikasi sebelum penilaian".
 
 ## Log Penggunaan AI (Level 2)
 
