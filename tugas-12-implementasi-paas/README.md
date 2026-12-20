@@ -79,6 +79,31 @@ PythonAnywhere menyatakan bahwa `app.run()` yang ikut terpanggil saat kode diimp
 
 Log lengkap uji T1 sampai T7 ada di `bukti/anggota1-uji-lokal.log`, dan bisa dibuat ulang dengan `bash bukti/anggota1-uji-lokal.sh`. Ringkasan hasil uji dan pemeriksaan `requirements.txt` ada di `JURNAL.md`.
 
+## Deployment ke platform PaaS (Anggota 2)
+
+### Link aplikasi aktif
+
+- Halaman utama: https://komputasi-awan-dan-terdistribusi.onrender.com
+- Endpoint health check: https://komputasi-awan-dan-terdistribusi.onrender.com/health
+
+### Konfigurasi di Render
+
+Aplikasi dideploy menggunakan layanan **Web Service** pada tier gratis (**Free**, 0.1 CPU, 512 MB RAM) di Render tanpa memerlukan kartu kredit. Repositori GitHub dihubungkan langsung sehingga setiap perubahan di folder aplikasi akan memicu proses build dan deploy ulang secara otomatis.
+
+| Pengaturan | Nilai |
+| --- | --- |
+| Platform | Render (Web Service, tier Free) |
+| Root Directory | `tugas-12-implementasi-paas/app/` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `gunicorn app:app --bind 0.0.0.0:$PORT` |
+| Compute | Free ($0/bulan, 0.1 CPU, 512 MB RAM) |
+
+Setelah status service menjadi Live, pengujian ke `/health` mengembalikan `HTTP 200 OK` dengan header `x-render-origin-server: gunicorn` dan payload JSON `{"status":"ok","timestamp":"...+00:00"}` (zona waktu server UTC).
+
+### Bukti konfigurasi dashboard
+
+![Konfigurasi Web Service di Render](bukti/anggota2-render-config.png)
+
 ## Struktur Submission
 
 ```

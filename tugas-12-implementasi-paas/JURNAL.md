@@ -1,13 +1,18 @@
 # Jurnal Proses — Tugas 12
 
 ## Platform PaaS dipilih
-- Nama platform & alasan: ...
+- Nama platform & alasan: **Render** (tier Free Web Service). Dipilih karena dapat mendaftar langsung dengan akun GitHub tanpa kartu kredit, mendukung monorepo lewat pengaturan Root Directory (`tugas-12-implementasi-paas/app/`), dan langsung menjalankan Flask menggunakan `gunicorn` dengan TLS/HTTPS otomatis.
 
 ## Kendala saat deploy
-- Error build/start yang ditemui dan cara mengatasinya: ...
+- Error build/start yang ditemui dan cara mengatasinya: Proses build dan deploy berjalan lancar tanpa error setelah konfigurasi disesuaikan di dashboard Render. Langkah konfigurasi yang dilakukan pada dashboard:
+  1. Menghubungkan repositori GitHub `komputasi-awan-dan-terdistribusi` melalui menu **New + -> Web Service**.
+  2. Mengatur **Root Directory** ke `tugas-12-implementasi-paas/app/` agar Render membaca `app.py` dan `requirements.txt` pada folder Tugas 12, bukan root repositori.
+  3. Mengisi **Build Command** dengan `pip install -r requirements.txt` dan **Start Command** dengan `gunicorn app:app --bind 0.0.0.0:$PORT`.
+  4. Memilih paket **Free** ($0/bulan, 0.1 CPU, 512 MB RAM) lalu menekan **Deploy web service** hingga status berubah menjadi Live.
+- Catatan operasional: Pada tier Free, instance otomatis masuk mode sleep setelah 15 menit tanpa trafik, sehingga request pertama setelah jeda lama membutuhkan waktu beberapa puluh detik untuk bangun kembali.
 
 ## Link aplikasi aktif
-- ...
+- https://komputasi-awan-dan-terdistribusi.onrender.com (endpoint health: https://komputasi-awan-dan-terdistribusi.onrender.com/health)
 
 ## Uji lokal sebelum deploy (Anggota 1)
 
