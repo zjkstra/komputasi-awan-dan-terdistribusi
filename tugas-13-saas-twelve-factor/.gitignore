@@ -1,0 +1,14 @@
+# Virtualenv: dibuat ulang dari app/requirements.txt, jangan di-commit
+venv/
+.venv/
+venv-*/
+
+# Kredensial dan config lokal (Factor III)
+.env
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Log runtime
+*.log

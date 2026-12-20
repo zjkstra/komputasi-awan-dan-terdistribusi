@@ -72,3 +72,67 @@ tugas-14-keamanan-cloud/
 Kebijakan **Level 2 (AI Assisted Idea Generation & Structuring)** berlaku — lihat [`../RUBRIK-UMUM.md`](../RUBRIK-UMUM.md). Boleh bertanya ke AI gambaran umum Shared Responsibility Model/IAM untuk brainstorming; **tidak boleh** meminta AI menuliskan isi `# TODO` di workflow atau analisis akhir. Catat pemakaian AI di "Log Penggunaan AI" pada `JURNAL.md`.
 
 - `README.md` wajib menjelaskan mengapa GitHub bisa otomatis mem-mask nilai secret di log Actions (apa mekanismenya, dan apa keterbatasannya — mis. tetap bisa bocor jika secret di-decode/encode ulang dalam log).
+
+## Hasil Bagian 1: scan Gitleaks (Anggota 1)
+
+Scan dijalankan pada 20 Desember 2026 dengan Gitleaks v8.30.1, dari root repositori:
+
+```bash
+gitleaks detect --source . --redact --verbose --report-path tugas-14-keamanan-cloud/bukti/gitleaks-report.json
+```
+
+Perintahnya sama dengan instruksi, ditambah `--redact` supaya nilai secret tercetak sebagai `REDACTED` di terminal dan di laporan. Tanpa opsi ini, log yang disimpan ke `bukti/` ikut berisi secret lengkap, dan scan berikutnya menandai file bukti itu sendiri sebagai kebocoran. Hal ini sempat terjadi pada percobaan pertama (catatannya ada di JURNAL.md).
+
+### Cakupan scan
+
+Gitleaks membaca riwayat lewat `git log --all`, jadi semua branch di clone ikut dipindai: `main`, `origin/main`, `upstream/main`, dan `upstream/aldo`. Gitleaks melaporkan `29 commits scanned`, sedikit di bawah 33 commit yang dihitung `git rev-list --all --count`. Merge commit, misalnya, tidak ikut dipindai karena `git log -p` tidak menampilkan diff untuk merge.
+
+Working tree juga dipindai dengan `--no-git` untuk menangkap perubahan yang belum di-commit, termasuk perubahan anggota lain di folder tugas 12, 13, dan 15 saat scan dilakukan. Hasilnya sama: hanya `bad_app.py`.
+
+### Temuan Gitleaks
+
+| No | Rule | File | Commit | Isi | Status |
+|---|---|---|---|---|---|
+| 1 | `stripe-access-token` | `tugas-13-saas-twelve-factor/app/bad_app.py` (baris 16 di commit asal, baris 15 di HEAD) | `5bdf092`, 16 Juli 2026 | `PAYMENT_API_KEY = "sk_live_4f9a..."`, entropi 4,33 | Kredensial latihan dari Tugas 13, bukan kunci asli |
+
+Gitleaks menandai nilai ini karena polanya sama dengan secret key Stripe mode live: awalan `sk_live_` diikuti 32 karakter acak. Kalau kunci seperti ini asli, siapa pun yang memegangnya bisa membuat transaksi dan membaca data pembayaran atas nama akun pemiliknya.
+
+Kunci ini masuk lewat commit `5bdf092` dan masih ada di HEAD. Commit `9091743` berjudul "Remove hardcoded credentials and local log path comments in bad_app.py", tapi diff-nya hanya menghapus dua baris komentar di atas kredensial, sehingga nomor barisnya bergeser dari 16 ke 15. Gitleaks hanya memeriksa baris yang ditambahkan di tiap commit, jadi kunci yang sama dilaporkan sekali, di commit yang pertama kali menambahkannya. Commit `5bdf092` sudah ada di `origin/main`, `upstream/main`, dan `upstream/aldo`, sehingga nilainya ikut tersimpan di repo GitHub kelompok maupun repo upstream.
+
+### Temuan manual yang tidak ditandai Gitleaks
+
+Riwayat commit juga diperiksa manual dengan `git log -p --all` dan `grep` untuk pola password, secret, API key, token, URL berisi password, access key AWS (`AKIA...`), dan private key. Hasilnya:
+
+| File | Isi | Penilaian |
+|---|---|---|
+| `tugas-13-saas-twelve-factor/app/bad_app.py` baris 14 | `DATABASE_URL` berisi user `admin` dan password `SuperSecret123` di connection string PostgreSQL | Kredensial latihan, sama seperti temuan Gitleaks |
+| `tugas-15-studi-kasus-akhir/docker-compose.yml` dan `tugas-15-studi-kasus-akhir/processor/consumer_to_storage.py` baris 17 dan 18 | `minioadmin` sebagai user dan password MinIO | Kredensial default MinIO untuk prototipe lokal |
+| `tugas-04-rpc-message-queue/mq/docker-compose.yml` baris 10 dan 11, dan `tugas-15-studi-kasus-akhir/docker-compose.yml` | `guest` sebagai user dan password RabbitMQ | Kredensial default RabbitMQ untuk prototipe lokal |
+
+`DATABASE_URL` lolos karena tidak satu pun aturan bawaan Gitleaks v8.30.1 cocok dengan baris itu. Aturan `generic-api-key` mencari kata seperti key, token, secret, atau password pada nama variabel, sedangkan nama variabelnya `DATABASE_URL`. Kredensial MinIO dan RabbitMQ lolos karena nilainya pendek dan tidak acak, sehingga entropinya di bawah batas Gitleaks. Nilai default ini tercantum di dokumentasi resmi kedua aplikasi, jadi tidak ada rahasia baru yang bocor. Risikonya muncul kalau `docker-compose.yml` dipakai apa adanya di server dengan port terbuka, karena siapa pun bisa masuk ke dashboard dengan kredensial default. Untuk pemakaian di luar laptop, nilainya sebaiknya dipindah ke `.env` (dibaca compose lewat `${MINIO_ROOT_PASSWORD}`) dan diganti password acak.
+
+Hasil grep lainnya bukan kredensial: `isi-nilai-asli-di-sini` di `.env.example` hanya placeholder, dan `${{ secrets.DUMMY_API_KEY }}` di workflow hanya referensi ke GitHub Secrets.
+
+Laporan Gitleaks yang bersih karena itu belum cukup untuk menyatakan repo bebas kredensial. Connection string dan password yang tidak acak tetap perlu diperiksa manual.
+
+### Tindak lanjut
+
+Temuan di `bad_app.py` tidak perlu dirotasi karena nilainya contoh, dan file itu dibiarkan apa adanya karena menjadi bukti "before" untuk audit Tugas 13. Kalau nanti Gitleaks dipasang di CI, fingerprint temuan ini bisa dicatat di `.gitleaksignore` di root repo supaya scan tidak gagal terus karena temuan yang sudah diketahui:
+
+```
+5bdf092f9d6d7fc84410907a34d7786e34d24132:tugas-13-saas-twelve-factor/app/bad_app.py:stripe-access-token:16
+```
+
+Kalau yang ditemukan kredensial asli, urutannya seperti ini:
+
+1. Cabut (revoke) atau rotasi kunci di penyedia layanannya saat itu juga, misalnya roll API key di dashboard Stripe atau nonaktifkan access key di IAM. Kunci yang sudah ter-push ke repo publik harus dianggap sudah diketahui orang lain, dan menghapusnya dari Git tidak membatalkan kunci itu.
+2. Periksa log di sisi penyedia (riwayat transaksi, CloudTrail, atau log akses) untuk melihat apakah kunci sempat dipakai pihak lain selama terekspos.
+3. Simpan kunci baru di environment variable atau secret manager, misalnya GitHub Secrets untuk workflow Actions dan `.env` lokal yang masuk `.gitignore`. Kode diubah agar membaca nilai dari sana.
+4. Bersihkan riwayat Git dengan `git filter-repo`. Untuk menghapus satu file dari seluruh riwayat: `git filter-repo --invert-paths --path path/ke/.env`. Untuk mengganti nilainya saja: `git filter-repo --replace-text ganti.txt`, dengan `ganti.txt` berisi baris `NILAI_LAMA==>REDACTED`. Setelah itu lakukan force push, minta anggota lain clone ulang, dan hubungi GitHub Support kalau commit lama masih bisa dibuka lewat cache atau pull request. Di repo ini commit yang memuat kunci juga ada di `upstream`, jadi pemilik repo upstream harus ikut membersihkan riwayatnya. Fork dan clone milik orang lain tetap menyimpan salinan lama, jadi langkah 1 tidak bisa dilewati.
+5. Jalankan Gitleaks lagi untuk memastikan riwayat sudah bersih, lalu pasang Gitleaks sebagai pre-commit hook atau job CI supaya kebocoran berikutnya tertangkap sebelum sampai ke GitHub.
+
+### Bukti
+
+- [`bukti/gitleaks-report.json`](bukti/gitleaks-report.json): laporan JSON scan riwayat commit, berisi 1 temuan lengkap dengan hash commit, author, dan tanggal. Nilai secret sudah di-redact.
+- [`bukti/gitleaks-scan-output.txt`](bukti/gitleaks-scan-output.txt): output terminal lengkap, berisi jumlah commit, scan riwayat, dan scan working tree.
+- [`bukti/gitleaks-scan-terminal.png`](bukti/gitleaks-scan-terminal.png): gambar output terminal yang sama, dirender dari rekaman `script`.

@@ -1,0 +1,12 @@
+# Dependency aplikasi FoodGo (Twelve-Factor, Factor II).
+# Semua versi dikunci dengan "==" supaya setiap deploy memasang paket yang sama.
+# Install di virtualenv: pip install -r app/requirements.txt
+
+# Dependency langsung: dipakai di bad_app.py / fixed_app.py (import requests)
+requests==2.34.2
+
+# Dependency transitif yang ditarik requests, ikut dikunci agar build reproducible
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+urllib3==2.8.1

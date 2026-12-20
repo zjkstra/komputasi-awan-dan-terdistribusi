@@ -1,0 +1,44 @@
+~/Dev/github/komputasi-awan-dan-terdistribusi $ git rev-list --all --count
+33
+[exit code: 0]
+
+~/Dev/github/komputasi-awan-dan-terdistribusi $ gitleaks detect --source . --redact --verbose --report-path tugas-14-keamanan-cloud/bukti/gitleaks-report.json
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+Finding:     PAYMENT_API_KEY = "REDACTED"
+Secret:      REDACTED
+RuleID:      stripe-access-token
+Entropy:     4.327567
+File:        tugas-13-saas-twelve-factor/app/bad_app.py
+Line:        16
+Commit:      5bdf092f9d6d7fc84410907a34d7786e34d24132
+Author:      Rizky Fenado Maulana
+Email:       rizkyfenaldom@gmail.com
+Date:        2026-07-16T05:58:20Z
+Fingerprint: 5bdf092f9d6d7fc84410907a34d7786e34d24132:tugas-13-saas-twelve-factor/app/bad_app.py:stripe-access-token:16
+Link:        https://github.com/zjkstra/komputasi-awan-dan-terdistribusi/blob/5bdf092f9d6d7fc84410907a34d7786e34d24132/tugas-13-saas-twelve-factor/app/bad_app.py#L16
+
+1:04PM INF 29 commits scanned.
+1:04PM INF scanned ~424813 bytes (424.81 KB) in 98.4ms
+1:04PM WRN leaks found: 1
+[exit code: 1]
+
+~/Dev/github/komputasi-awan-dan-terdistribusi $ gitleaks detect --source . --no-git --redact --verbose --no-banner
+Finding:     PAYMENT_API_KEY = "REDACTED"
+Secret:      REDACTED
+RuleID:      stripe-access-token
+Entropy:     4.327567
+File:        tugas-13-saas-twelve-factor/app/bad_app.py
+Line:        15
+Fingerprint: tugas-13-saas-twelve-factor/app/bad_app.py:stripe-access-token:15
+
+1:04PM INF scanned ~521236 bytes (521.24 KB) in 101ms
+1:04PM WRN leaks found: 1
+[exit code: 1]
+
+

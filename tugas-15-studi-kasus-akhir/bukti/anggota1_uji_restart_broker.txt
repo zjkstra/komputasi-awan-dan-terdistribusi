@@ -1,0 +1,28 @@
+# Uji restart broker (anggota 1) - 2026-12-20 12:44:14
+# Publisher tetap jalan selama RabbitMQ di-restart.
+[12:44:14] Sebelum restart : queue=data_sensor durable=True messages=181 persistent=181 consumers=0
+[12:44:14] docker compose restart rabbitmq
+     Container tugas-15-studi-kasus-akhir-rabbitmq-1 Restarting 
+     Container tugas-15-studi-kasus-akhir-rabbitmq-1 Started 
+[12:44:21] RabbitMQ kembali: health=healthy
+[12:44:21] Sesudah restart :  (statistik API management belum terisi sesaat setelah node start, field 'messages' belum ada)
+[12:44:34] 12 detik kemudian: queue=data_sensor durable=True messages=199 persistent=199 consumers=0
+# Potongan log publisher di sekitar restart:
+157-12:44:13 [sensor-parkir-01] terkirim -> {"sensor_id": "sensor-parkir-01", "tipe": "okupansi_parkir", "nilai": 21, "timestamp": 1797745453.0627973}
+158-12:44:13 [sensor-lampu-01] terkirim -> {"sensor_id": "sensor-lampu-01", "tipe": "lampu_jalan", "nilai": 0, "timestamp": 1797745453.7861867}
+159:12:44:14 [sensor-udara-01] koneksi ke RabbitMQ putus, menyambung ulang...
+160:12:44:14 RabbitMQ belum siap (percobaan 1/10), coba lagi dalam 3 detik...
+161:12:44:15 [sensor-lampu-01] koneksi ke RabbitMQ putus, menyambung ulang...
+162:12:44:15 RabbitMQ belum siap (percobaan 1/10), coba lagi dalam 3 detik...
+163:12:44:16 [sensor-parkir-01] koneksi ke RabbitMQ putus, menyambung ulang...
+164:12:44:16 RabbitMQ belum siap (percobaan 1/10), coba lagi dalam 3 detik...
+165:12:44:17 RabbitMQ belum siap (percobaan 2/10), coba lagi dalam 3 detik...
+166-12:44:18 [sensor-lampu-01] terkirim -> {"sensor_id": "sensor-lampu-01", "tipe": "lampu_jalan", "nilai": 0, "timestamp": 1797745455.8529072}
+167-12:44:19 [sensor-parkir-01] terkirim -> {"sensor_id": "sensor-parkir-01", "tipe": "okupansi_parkir", "nilai": 20, "timestamp": 1797745456.5231335}
+168-12:44:20 [sensor-udara-01] terkirim -> {"sensor_id": "sensor-udara-01", "tipe": "kualitas_udara", "nilai": 39.0, "timestamp": 1797745454.5548253}
+169-12:44:22 [sensor-lampu-01] terkirim -> {"sensor_id": "sensor-lampu-01", "tipe": "lampu_jalan", "nilai": 0, "timestamp": 1797745462.2761962}
+# Kesimpulan: 181 pesan sebelum restart tetap ada sesudah restart (jadi 199 karena publisher terus mengirim).
+# Pesan sensor-udara-01 ber-timestamp 1797745454.55 (12:44:14, saat broker mati) dikirim ulang dan masuk pukul 12:44:20.
+
+# Uji tambahan 2026-12-20 12:47: docker compose down lalu docker compose up -d (container RabbitMQ dihapus dan dibuat ulang).
+Sesudah container dibuat ulang: queue=data_sensor durable=True messages=239 persistent=239 (sama dengan jumlah di akhir run publisher).

@@ -36,6 +36,49 @@ Jika kelompok kalian ingin coba platform lain (Railway, Fly.io, dll.) yang mungk
 2. Tabel perbandingan **tanggung jawab kalian vs tanggung jawab platform** (kaitkan ke *Shared Responsibility* yang akan dibahas lebih dalam di Tugas 14).
 3. Apa yang terjadi jika aplikasi kalian butuh **library sistem operasi khusus** yang tidak didukung platform PaaS (mis. driver khusus) — jelaskan kapan justru IaaS/kontainer custom (Tugas 11) lebih tepat dibanding PaaS.
 
+## Aplikasi Flask dan pembacaan `PORT` (Anggota 1)
+
+### Alur aplikasi
+
+`app/app.py` berisi satu objek Flask dengan dua route.
+
+1. `app = Flask(__name__)` membuat objek aplikasi WSGI. Server apa pun yang menjalankan aplikasi (server development Werkzeug di laptop, gunicorn di Render, atau web server PythonAnywhere) memanggil objek ini untuk setiap request. Di start command gunicorn, `app:app` berarti variabel `app` di dalam modul `app.py`.
+2. Dekorator `@app.route` memetakan URL ke fungsi. `GET /` ditangani `index()`, `GET /health` ditangani `health()`, dan URL lain dijawab Flask dengan 404.
+3. `index()` mengembalikan HTML berisi `NAMA_KELOMPOK` dan waktu server. Flask mengirimnya sebagai `200 OK` dengan `Content-Type: text/html; charset=utf-8`.
+4. `health()` mengembalikan `jsonify({"status": "ok", "timestamp": ...})`, yang dikirim sebagai `application/json`. Endpoint ini untuk pemeriksaan otomatis, misalnya `curl` di uji Anggota 3 atau monitor uptime.
+5. Kedua route mengambil waktu dari `datetime.datetime.now().astimezone()`. `now()` saja menghasilkan jam tanpa zona waktu, sedangkan `astimezone()` menambahkan zona waktu mesin. Timestamp di laptop kami berakhiran `+07:00`, dan saat aplikasi dijalankan dengan `TZ=UTC` berakhiran `+00:00`. Kalau server PaaS memakai UTC, jam di halaman live akan 7 jam di belakang WIB, dan offset itu langsung menjelaskan sebabnya.
+6. Blok `if __name__ == "__main__":` hanya berjalan kalau file dieksekusi langsung dengan `python app.py`. Isinya membaca `PORT`, lalu menyalakan server development di host `0.0.0.0`.
+
+### Mengapa `PORT` dibaca dari environment variable
+
+Di IaaS (Tugas 11), kami sendiri yang memilih port dan membukanya di firewall atau security group. Di PaaS, platform yang memilih port, lalu memberitahukannya ke aplikasi lewat environment variable `PORT`. Render meneruskan traffic dari URL publik ke satu port HTTP milik service. Menurut dokumentasinya, nilai default `PORT` adalah 10000, server HTTP disarankan bind ke port tersebut, dan deploy gagal kalau Render tidak menemukan port yang di-bind ([Render: Web Services](https://render.com/docs/web-services)).
+
+Kalau port ditulis mati di kode, misalnya `app.run(port=5000)`, aplikasi tetap jalan di laptop tetapi mendengarkan di port yang tidak diharapkan platform. Dokumentasi Render menyebut port lain "usually" masih bisa dideteksi, jadi tidak ada jaminan. Dengan `os.environ.get("PORT", 5000)`, aplikasi memakai port pemberian platform saat di-deploy dan memakai 5000 di laptop yang tidak punya `PORT`. `int()` diperlukan karena nilai environment variable selalu berupa string. Pada uji T2, `PORT=8080 python app.py` memindahkan aplikasi ke port 8080 dan port 5000 menolak koneksi, tanpa mengubah kode. Pola ini sama dengan faktor III (Config) dan VII (Port binding) di Twelve-Factor App yang dibahas di Tugas 13.
+
+Host `0.0.0.0` juga wajib. Router platform menghubungi aplikasi dari luar container, sedangkan server yang bind ke `127.0.0.1` hanya menerima koneksi dari mesin yang sama. Render mewajibkan setiap web service bind ke host `0.0.0.0`. Di laptop, bedanya terlihat lewat alamat LAN: aplikasi dari `python app.py` menjawab lewat alamat LAN (T1), sedangkan gunicorn dengan bind default `127.0.0.1:8000` menolak koneksi dari alamat yang sama (T4, curl exit 7).
+
+### Di Render, `PORT` dibaca oleh start command
+
+Start command untuk Render adalah `gunicorn app:app --bind 0.0.0.0:$PORT`. Gunicorn mengimpor `app.py` sebagai modul bernama `app`, sehingga `__name__` tidak bernilai `"__main__"` dan `app.run(...)` tidak pernah dijalankan. Port masuk lewat `$PORT`, yang diganti shell Render dengan nilainya sebelum gunicorn mulai. Uji T3 menunjukkan hal ini: header response berisi `Server: gunicorn`, log menulis `Listening at: http://0.0.0.0:10000`, dan banner server development Werkzeug tidak muncul.
+
+| Cara menjalankan | Yang membaca `PORT` | Blok `__main__` |
+|---|---|---|
+| `python app.py` di laptop, atau dipakai sebagai start command | `os.environ.get("PORT", 5000)` di `app.py` | Dijalankan |
+| Render dengan `gunicorn app:app --bind 0.0.0.0:$PORT` | Shell Render, lewat `$PORT` di start command | Tidak dijalankan |
+| PythonAnywhere | Tidak ada. Aplikasi dilayani lewat file WSGI yang diatur di tab Web | Tidak dijalankan |
+
+Gunicorn sendiri juga membaca `PORT`. Tanpa `--bind`, ia bind ke `0.0.0.0:$PORT` kalau `PORT` ada (T5) dan ke `127.0.0.1:8000` kalau tidak ada (T4). Karena perilaku default ini bergantung pada ada tidaknya `PORT`, `--bind 0.0.0.0:$PORT` sebaiknya tetap ditulis lengkap seperti di instruction.md. Start command `python app.py` sebenarnya juga bisa jalan, tetapi Werkzeug sendiri mencetak peringatan bahwa server development tidak untuk production (lihat output server T1 di log).
+
+PythonAnywhere menyatakan bahwa `app.run()` yang ikut terpanggil saat kode diimpor akan membuat aplikasi crash, sedangkan `app.run()` di dalam `if __name__ == "__main__":` aman karena tidak dijalankan saat impor ([PythonAnywhere: Flask](https://help.pythonanywhere.com/pages/Flask/)). `app.py` sudah memakai pola itu, jadi file yang sama bisa dipakai di Render maupun PythonAnywhere.
+
+### Bukti uji lokal
+
+![Halaman / di localhost](bukti/anggota1-lokal-index.png)
+
+![Endpoint /health di localhost](bukti/anggota1-lokal-health.png)
+
+Log lengkap uji T1 sampai T7 ada di `bukti/anggota1-uji-lokal.log`, dan bisa dibuat ulang dengan `bash bukti/anggota1-uji-lokal.sh`. Ringkasan hasil uji dan pemeriksaan `requirements.txt` ada di `JURNAL.md`.
+
 ## Struktur Submission
 
 ```

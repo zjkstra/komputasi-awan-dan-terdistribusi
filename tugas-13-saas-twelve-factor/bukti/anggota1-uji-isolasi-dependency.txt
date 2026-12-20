@@ -1,0 +1,75 @@
+### Tanggal uji: 2026-12-20 12:30:40 WIB
+### Mesin: Linux 7.3.8-1-cachyos, Python 3.15.2
+
+## 0. Kondisi awal: Python global SUDAH punya requests (jebakan 'jalan di laptop saya')
+$ python3 -c "import requests; print(requests.__version__, requests.__file__)"
+2.34.2 /home/syu/.pyenv/versions/3.15.2/lib/python3.15/site-packages/requests/__init__.py
+
+## 1. Buat virtualenv baru yang kosong
+$ python3 -m venv venv-uji
+
+$ source venv-uji/bin/activate
+
+$ which python
+/tmp/claude-1000/s/762707433547/scratchpad/venv-uji/bin/python
+
+$ python -c "import sys; print(\"prefix:\", sys.prefix); print(\"base_prefix:\", sys.base_prefix)"
+prefix: /tmp/claude-1000/s/762707433547/scratchpad/venv-uji
+base_prefix: /home/syu/.pyenv/versions/3.15.2
+
+$ cat venv-uji/pyvenv.cfg | grep include-system-site-packages
+include-system-site-packages = false
+
+## 2. Sebelum install: venv belum berisi paket apa pun, import requests HARUS gagal
+$ pip list --format=freeze
+pip==26.2.2
+
+$ python -c "import requests" ; echo "exit code: $?"
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import requests
+ModuleNotFoundError: No module named 'requests'
+exit code: 1
+
+## 3. Install dari requirements.txt
+$ pip install --disable-pip-version-check -r '/home/syu/Dev/temp/tugas-13-saas-twelve-factor/app/requirements.txt'
+Collecting requests==2.34.2 (from -r /home/syu/Dev/temp/tugas-13-saas-twelve-factor/app/requirements.txt (line 6))
+  Using cached requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Collecting certifi==2026.11.20 (from -r /home/syu/Dev/temp/tugas-13-saas-twelve-factor/app/requirements.txt (line 9))
+  Using cached certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Collecting charset-normalizer==3.5.3 (from -r /home/syu/Dev/temp/tugas-13-saas-twelve-factor/app/requirements.txt (line 10))
+  Using cached charset_normalizer-3.5.3-cp315-cp315-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+Collecting idna==3.22 (from -r /home/syu/Dev/temp/tugas-13-saas-twelve-factor/app/requirements.txt (line 11))
+  Using cached idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+Collecting urllib3==2.8.1 (from -r /home/syu/Dev/temp/tugas-13-saas-twelve-factor/app/requirements.txt (line 12))
+  Using cached urllib3-2.8.1-py3-none-any.whl.metadata (6.9 kB)
+Using cached requests-2.34.2-py3-none-any.whl (73 kB)
+Using cached charset_normalizer-3.5.3-cp315-cp315-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (257 kB)
+Using cached idna-3.22-py3-none-any.whl (70 kB)
+Using cached urllib3-2.8.1-py3-none-any.whl (137 kB)
+Using cached certifi-2026.11.20-py3-none-any.whl (127 kB)
+Installing collected packages: urllib3, idna, charset-normalizer, certifi, requests
+
+Successfully installed certifi-2026.11.20 charset-normalizer-3.5.3 idna-3.22 requests-2.34.2 urllib3-2.8.1
+
+## 4. Setelah install: import requests berhasil dan berasal dari DALAM venv
+$ python -c "import requests; print(\"versi:\", requests.__version__); print(\"lokasi:\", requests.__file__)"
+versi: 2.34.2
+lokasi: /tmp/claude-1000/s/762707433547/scratchpad/venv-uji/lib/python3.15/site-packages/requests/__init__.py
+
+$ pip freeze
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+requests==2.34.2
+urllib3==2.8.1
+
+$ pip check
+No broken requirements found.
+
+## 5. Bandingkan isi venv dengan requirements.txt (baris non-komentar)
+$ diff <(grep -v '^#' '/home/syu/Dev/temp/tugas-13-saas-twelve-factor/app/requirements.txt' | grep -v '^$' | sort -f) <(pip freeze | sort -f) && echo 'COCOK: isi venv sama persis dengan requirements.txt'
+COCOK: isi venv sama persis dengan requirements.txt
+
+$ deactivate
+

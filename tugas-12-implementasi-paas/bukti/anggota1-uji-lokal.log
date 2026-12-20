@@ -1,0 +1,281 @@
+
+========== Lingkungan ==========
+Waktu uji     : 2026-12-20 12:30:11 WIB (UTC+0700)
+OS            : Linux 7.3.8-1-cachyos
+Python lokal  : Python 3.15.2
+NAMA_KELOMPOK : NAMA_KELOMPOK = "Kelompok X"
+Alamat LAN    : 192.168.1.20
+
+========== Virtualenv dan requirements.txt ==========
+$ cat app/requirements.txt
+flask==3.0.3
+gunicorn==22.0.0
+$ python3 -m venv venv && source venv/bin/activate
+$ pip install -r requirements.txt
+(exit pip: 0)
+$ pip freeze
+blinker==1.9.0
+click==8.5.1
+Flask==3.0.3
+gunicorn==22.0.0
+itsdangerous==2.2.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+packaging==26.4
+Werkzeug==3.1.9
+$ pip check
+No broken requirements found.
+
+========== T1: python app.py tanpa PORT (default 5000) ==========
+$ (cd app && python app.py) &
+$ curl -si http://localhost:5000/
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Sun, 20 Dec 2026 05:30:14 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 404
+Connection: close
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Kelompok X - Tugas 12 PaaS</title>
+</head>
+<body style="font-family: sans-serif; max-width: 40rem; margin: 3rem auto;">
+  <h1>Kelompok X</h1>
+  <p>Tugas 12: Implementasi PaaS (FoodGo)</p>
+  <p>Waktu server: <strong>2026-12-20 12:30:14 WIB (UTC+0700)</strong></p>
+  <p>Cek status: <a href="/health">/health</a></p>
+</body>
+</html>
+
+(exit curl: 0)
+$ curl -si http://localhost:5000/health
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Sun, 20 Dec 2026 05:30:14 GMT
+Content-Type: application/json
+Content-Length: 63
+Connection: close
+
+{"status":"ok","timestamp":"2026-12-20T12:30:14.706139+07:00"}
+
+(exit curl: 0)
+JSON valid: status = ok | timestamp = 2026-12-20T12:30:14.710672+07:00 | offset = 7:00:00
+# Akses lewat alamat LAN: berhasil karena app.run memakai host 0.0.0.0
+$ curl -si http://192.168.1.20:5000/health
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Sun, 20 Dec 2026 05:30:14 GMT
+Content-Type: application/json
+Content-Length: 63
+Connection: close
+
+{"status":"ok","timestamp":"2026-12-20T12:30:14.729474+07:00"}
+
+(exit curl: 0)
+screenshot http://localhost:5000/ -> bukti/anggota1-lokal-index.png
+screenshot http://localhost:5000/health -> bukti/anggota1-lokal-health.png
+--- output server ---
+ * Serving Flask app 'app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.1.20:5000
+Press CTRL+C to quit
+127.0.0.1 - - [20/Dec/2026 12:30:14] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 12:30:14] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 12:30:14] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 12:30:14] "GET /health HTTP/1.1" 200 -
+192.168.1.20 - - [20/Dec/2026 12:30:14] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 12:30:14] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 12:30:15] "GET /health HTTP/1.1" 200 -
+---------------------
+
+========== T2: PORT=8080 python app.py ==========
+$ (cd app && PORT=8080 python app.py) &
+$ curl -si http://localhost:8080/health
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Sun, 20 Dec 2026 05:30:15 GMT
+Content-Type: application/json
+Content-Length: 63
+Connection: close
+
+{"status":"ok","timestamp":"2026-12-20T12:30:15.469819+07:00"}
+
+(exit curl: 0)
+# Port 5000 harus menolak koneksi karena aplikasi pindah ke 8080
+$ curl -si http://localhost:5000/health
+
+(exit curl: 7)
+--- output server ---
+ * Serving Flask app 'app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:8080
+ * Running on http://192.168.1.20:8080
+Press CTRL+C to quit
+127.0.0.1 - - [20/Dec/2026 12:30:15] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 12:30:15] "GET /health HTTP/1.1" 200 -
+---------------------
+
+========== T3: start command Render, PORT=10000 (default Render) ==========
+$ (cd app && PORT=10000 bash -c 'gunicorn app:app --bind 0.0.0.0:$PORT') &
+$ curl -si http://localhost:10000/
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Sun, 20 Dec 2026 05:30:15 GMT
+Connection: close
+Content-Type: text/html; charset=utf-8
+Content-Length: 404
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Kelompok X - Tugas 12 PaaS</title>
+</head>
+<body style="font-family: sans-serif; max-width: 40rem; margin: 3rem auto;">
+  <h1>Kelompok X</h1>
+  <p>Tugas 12: Implementasi PaaS (FoodGo)</p>
+  <p>Waktu server: <strong>2026-12-20 12:30:15 WIB (UTC+0700)</strong></p>
+  <p>Cek status: <a href="/health">/health</a></p>
+</body>
+</html>
+
+(exit curl: 0)
+$ curl -si http://localhost:10000/health
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Sun, 20 Dec 2026 05:30:15 GMT
+Connection: close
+Content-Type: application/json
+Content-Length: 63
+
+{"status":"ok","timestamp":"2026-12-20T12:30:15.698770+07:00"}
+
+(exit curl: 0)
+JSON valid: status = ok | timestamp = 2026-12-20T12:30:15.702819+07:00 | offset = 7:00:00
+# Header Server berasal dari gunicorn, bukan Werkzeug: blok
+# if __name__ == "__main__" di app.py tidak dijalankan oleh gunicorn.
+--- output server ---
+[2026-12-20 12:30:15 +0700] [430074] [INFO] Starting gunicorn 22.0.0
+[2026-12-20 12:30:15 +0700] [430074] [INFO] Listening at: http://0.0.0.0:10000 (430074)
+[2026-12-20 12:30:15 +0700] [430074] [INFO] Using worker: sync
+[2026-12-20 12:30:15 +0700] [430087] [INFO] Booting worker with pid: 430087
+[2026-12-20 12:30:15 +0700] [430074] [INFO] Handling signal: term
+[2026-12-20 12:30:15 +0700] [430087] [INFO] Worker exiting (pid: 430087)
+[2026-12-20 12:30:15 +0700] [430074] [INFO] Shutting down: Master
+---------------------
+
+========== T4: gunicorn tanpa --bind dan tanpa PORT ==========
+$ (cd app && gunicorn app:app) &
+$ curl -si http://127.0.0.1:8000/health
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Sun, 20 Dec 2026 05:30:16 GMT
+Connection: close
+Content-Type: application/json
+Content-Length: 63
+
+{"status":"ok","timestamp":"2026-12-20T12:30:16.052079+07:00"}
+
+(exit curl: 0)
+# Lewat alamat LAN ditolak: gunicorn bind ke 127.0.0.1:8000
+$ curl -si http://192.168.1.20:8000/health
+
+(exit curl: 7)
+--- output server ---
+[2026-12-20 12:30:15 +0700] [430094] [INFO] Starting gunicorn 22.0.0
+[2026-12-20 12:30:15 +0700] [430094] [INFO] Listening at: http://127.0.0.1:8000 (430094)
+[2026-12-20 12:30:15 +0700] [430094] [INFO] Using worker: sync
+[2026-12-20 12:30:15 +0700] [430098] [INFO] Booting worker with pid: 430098
+[2026-12-20 12:30:16 +0700] [430094] [INFO] Handling signal: term
+[2026-12-20 12:30:16 +0700] [430098] [INFO] Worker exiting (pid: 430098)
+[2026-12-20 12:30:16 +0700] [430094] [INFO] Shutting down: Master
+---------------------
+
+========== T5: gunicorn tanpa --bind, PORT=10000 ==========
+$ (cd app && PORT=10000 gunicorn app:app) &
+$ curl -si http://192.168.1.20:10000/health
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Sun, 20 Dec 2026 05:30:16 GMT
+Connection: close
+Content-Type: application/json
+Content-Length: 63
+
+{"status":"ok","timestamp":"2026-12-20T12:30:16.391305+07:00"}
+
+(exit curl: 0)
+--- output server ---
+[2026-12-20 12:30:16 +0700] [430103] [INFO] Starting gunicorn 22.0.0
+[2026-12-20 12:30:16 +0700] [430103] [INFO] Listening at: http://0.0.0.0:10000 (430103)
+[2026-12-20 12:30:16 +0700] [430103] [INFO] Using worker: sync
+[2026-12-20 12:30:16 +0700] [430107] [INFO] Booting worker with pid: 430107
+[2026-12-20 12:30:16 +0700] [430103] [INFO] Handling signal: term
+[2026-12-20 12:30:16 +0700] [430107] [INFO] Worker exiting (pid: 430107)
+[2026-12-20 12:30:16 +0700] [430103] [INFO] Shutting down: Master
+---------------------
+
+========== T6: TZ=UTC python app.py (server dengan jam UTC) ==========
+$ (cd app && TZ=UTC python app.py) &
+$ curl -si http://localhost:5000/health
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Sun, 20 Dec 2026 05:30:16 GMT
+Content-Type: application/json
+Content-Length: 63
+Connection: close
+
+{"status":"ok","timestamp":"2026-12-20T05:30:16.725984+00:00"}
+
+(exit curl: 0)
+JSON valid: status = ok | timestamp = 2026-12-20T05:30:16.732215+00:00 | offset = 0:00:00
+--- output server ---
+ * Serving Flask app 'app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.1.20:5000
+Press CTRL+C to quit
+127.0.0.1 - - [20/Dec/2026 05:30:16] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 05:30:16] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 05:30:16] "GET /health HTTP/1.1" 200 -
+---------------------
+
+========== T7: Python 3.14 (default Render untuk service baru) ==========
+Python: Python 3.14.10
+$ python3.14 -m venv venv314 && source venv314/bin/activate && pip install -r requirements.txt
+(exit pip: 0)
+Flask==3.0.3
+gunicorn==22.0.0
+Werkzeug==3.1.9
+$ (cd app && PORT=10000 bash -c 'gunicorn app:app --bind 0.0.0.0:$PORT') &
+$ curl -si http://localhost:10000/health
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Sun, 20 Dec 2026 05:30:19 GMT
+Connection: close
+Content-Type: application/json
+Content-Length: 63
+
+{"status":"ok","timestamp":"2026-12-20T12:30:19.481774+07:00"}
+
+(exit curl: 0)
+--- output server ---
+[2026-12-20 12:30:19 +0700] [430311] [INFO] Starting gunicorn 22.0.0
+[2026-12-20 12:30:19 +0700] [430311] [INFO] Listening at: http://0.0.0.0:10000 (430311)
+[2026-12-20 12:30:19 +0700] [430311] [INFO] Using worker: sync
+[2026-12-20 12:30:19 +0700] [430315] [INFO] Booting worker with pid: 430315
+[2026-12-20 12:30:19 +0700] [430311] [INFO] Handling signal: term
+[2026-12-20 12:30:19 +0700] [430315] [INFO] Worker exiting (pid: 430315)
+[2026-12-20 12:30:19 +0700] [430311] [INFO] Shutting down: Master
+---------------------
+
+========== Selesai ==========

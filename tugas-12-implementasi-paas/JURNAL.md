@@ -9,6 +9,36 @@
 ## Link aplikasi aktif
 - ...
 
+## Uji lokal sebelum deploy (Anggota 1)
+
+Semua uji dijalankan dengan `bash bukti/anggota1-uji-lokal.sh` pada 20 Desember 2026 di laptop Linux dengan Python 3.15.2. Skrip membuat virtualenv di folder sementara, memasang `requirements.txt`, menjalankan aplikasi dengan beberapa cara, lalu menulis `bukti/anggota1-uji-lokal.log` dan dua screenshot. Tidak ada error selama uji lokal.
+
+| Uji | Perintah | Hasil |
+|---|---|---|
+| T1 | `python app.py` | `/` dan `/health` menjawab 200. JSON berisi `"status": "ok"` dan timestamp ISO 8601 dengan offset `+07:00`. Akses lewat alamat LAN laptop juga berhasil karena host `0.0.0.0`. |
+| T2 | `PORT=8080 python app.py` | Aplikasi menjawab di port 8080. Port 5000 menolak koneksi (curl exit 7). |
+| T3 | `PORT=10000 bash -c 'gunicorn app:app --bind 0.0.0.0:$PORT'` | Start command Render dengan port default Render. Kedua endpoint menjawab 200 dengan header `Server: gunicorn`, dan log menulis `Listening at: http://0.0.0.0:10000`. |
+| T4 | `gunicorn app:app` tanpa `PORT` | Gunicorn bind ke `127.0.0.1:8000`. Dari laptop sendiri menjawab 200, dari alamat LAN ditolak (curl exit 7). |
+| T5 | `PORT=10000 gunicorn app:app` tanpa `--bind` | Gunicorn bind ke `0.0.0.0:10000` dan menjawab dari alamat LAN. |
+| T6 | `TZ=UTC python app.py` | Timestamp berakhiran `+00:00`, 7 jam di belakang WIB. |
+| T7 | Python 3.14.10, start command seperti T3 | Instalasi berhasil (Flask 3.0.3, gunicorn 22.0.0, Werkzeug 3.1.9) dan `/health` menjawab 200. |
+
+Baris `GET /favicon.ico ... 404` di log T1 muncul karena Chromium meminta favicon saat mengambil screenshot, dan aplikasi ini memang tidak punya favicon. Bar abu-abu berisi URL dan waktu pengambilan di atas tiap screenshot ditambahkan oleh skrip, karena Chromium headless tidak menampilkan address bar.
+
+### Pemeriksaan `requirements.txt`
+
+`requirements.txt` sudah berisi `flask==3.0.3` dan `gunicorn==22.0.0`, dan `pip check` tidak menemukan dependency yang rusak. Flask dipakai aplikasi, sedangkan gunicorn hanya dipakai start command di PaaS. Versi keduanya tidak kami ubah. Data advisory di PyPI yang kami cek pada 20 Desember 2026:
+
+- gunicorn 22.0.0 adalah versi yang menambal CVE-2024-1135 dan CVE-2024-6827 (HTTP request smuggling). Tidak ada advisory untuk 22.0.0 sendiri.
+- Flask 3.0.3 terkena CVE-2026-27205 (GHSA-68rp-wp8r-4726), yang ditambal di 3.1.3. Flask seharusnya memasang header `Vary: Cookie` setiap kali objek `session` diakses, tetapi beberapa cara akses, misalnya operator `in`, terlewat. Akibatnya cache proxy bisa menyimpan halaman yang berisi data milik user yang sedang login. `app.py` tidak memakai `session`, jadi aplikasi ini tidak terdampak. Kalau nanti ditambah login atau session, naikkan versinya ke `flask>=3.1.3`.
+
+### Catatan untuk anggota lain
+
+- Anggota 2: start command `gunicorn app:app --bind 0.0.0.0:$PORT` sudah lolos uji T3 dan T7. Render memakai Python 3.14.10 untuk service yang dibuat sejak 3 November 2026 ([Render: Python version](https://render.com/docs/python-version)), dan versi itu yang dipakai di T7. Kalau ingin versinya pasti sama, pin lewat environment variable `PYTHON_VERSION` (harus versi lengkap, misalnya `3.14.10`) atau file `.python-version`.
+- Anggota 3: halaman `/` dan `/health` menampilkan offset zona waktu server. Kalau jam di halaman live 7 jam di belakang WIB dengan offset `+00:00`, berarti server memakai UTC dan aplikasinya tidak salah. `/health` juga bisa dipakai untuk membangunkan service. Render menidurkan service free setelah 15 menit tanpa traffic, dan butuh sekitar satu menit untuk bangun lagi ([Render: Free](https://render.com/docs/free)).
+- Anggota 4: virtualenv uji dibuat di folder sementara dan dihapus setelah skrip selesai, jadi `app/` hanya berisi `app.py` dan `requirements.txt`. Siapa pun yang mengikuti langkah uji lokal di README (`python3 -m venv venv` di dalam `app/`) akan menghasilkan `app/venv/`, jadi folder itu perlu masuk `.gitignore`.
+- Semua: `NAMA_KELOMPOK` di `app/app.py` masih placeholder `Kelompok X`. Setelah nama kelompok diganti, jalankan ulang `bash bukti/anggota1-uji-lokal.sh` supaya log dan kedua screenshot ikut memakai nama baru.
+
 ## Log Penggunaan AI (Level 2)
 
 > Wajib diisi sesuai kebijakan Level 2 di [`../RUBRIK-UMUM.md`](../RUBRIK-UMUM.md). Tulis "Tidak memakai AI" pada baris pertama jika memang tidak dipakai. Hanya untuk brainstorming ide/outline — bukan untuk kode/analisis/teks akhir.

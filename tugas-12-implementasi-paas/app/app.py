@@ -8,20 +8,37 @@ from flask import Flask, jsonify
 
 app = Flask(__name__)
 
-NAMA_KELOMPOK = "TODO: isi nama kelompok kalian"
+NAMA_KELOMPOK = "Kelompok X"
+
+
+def waktu_server():
+    # astimezone() menempelkan zona waktu mesin, jadi selisih jam antara
+    # laptop (WIB, +07:00) dan server PaaS (biasanya UTC) terlihat jelas.
+    return datetime.datetime.now().astimezone()
 
 
 @app.route("/")
 def index():
-    # TODO 1: kembalikan response yang menampilkan NAMA_KELOMPOK dan
-    # waktu server saat ini (datetime.datetime.now()).
-    return f"TODO: tampilkan info kelompok - {NAMA_KELOMPOK}"
+    sekarang = waktu_server()
+    return f"""<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>{NAMA_KELOMPOK} - Tugas 12 PaaS</title>
+</head>
+<body style="font-family: sans-serif; max-width: 40rem; margin: 3rem auto;">
+  <h1>{NAMA_KELOMPOK}</h1>
+  <p>Tugas 12: Implementasi PaaS (FoodGo)</p>
+  <p>Waktu server: <strong>{sekarang:%Y-%m-%d %H:%M:%S %Z (UTC%z)}</strong></p>
+  <p>Cek status: <a href="/health">/health</a></p>
+</body>
+</html>
+"""
 
 
 @app.route("/health")
 def health():
-    # TODO 2: kembalikan JSON status sehat, mis. {"status": "ok", "timestamp": ...}
-    return jsonify({"status": "TODO"})
+    return jsonify({"status": "ok", "timestamp": waktu_server().isoformat()})
 
 
 if __name__ == "__main__":

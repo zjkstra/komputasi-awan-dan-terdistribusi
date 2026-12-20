@@ -1,26 +1,49 @@
-version: "3.8"
-
 services:
   rabbitmq:
     image: rabbitmq:3-management
+    # Hostname tetap: RabbitMQ menyimpan data di folder per nama node
+    # (rabbit@<hostname>). Tanpa ini, container yang dibuat ulang memakai
+    # hostname acak dan queue durable + pesan persistent ikut hilang.
+    hostname: rabbitmq
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "5672:5672"     # AMQP (dipakai sensor & processor)
+      - "15672:15672"   # Dashboard management
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
 
   minio:
-    image: minio/minio
+    # Image resmi minio/minio sudah tidak tersedia di Docker Hub maupun
+    # quay.io (MinIO berhenti merilis image community sejak akhir 2025).
+    # Pengganti: build MinIO dari Bitnami (namespace bitnamilegacy), versi
+    # dikunci supaya semua anggota memakai image yang sama. API S3 tetap
+    # di port 9000 dan dashboard di 9001.
+    image: bitnamilegacy/minio:2025.5.24-debian-12-r5
     ports:
       - "9000:9000"    # API S3-compatible
       - "9001:9001"    # Dashboard web
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
-    command: server /data --console-address ":9001"
     volumes:
-      - minio-data:/data
+      - minio-data:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
 
 volumes:
+  rabbitmq-data:
   minio-data:
