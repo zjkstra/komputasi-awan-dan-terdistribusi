@@ -106,6 +106,73 @@ Setelah status service menjadi Live, log aplikasi Render menunjukkan gunicorn 22
 
 ![Log deploy live di Render](bukti/bukti-deploy-berhasil.png)
 
+## Verifikasi aplikasi live Anggota 3 (Duarte Sebastian)
+
+### Hasil verifikasi
+
+Semua pemeriksaan dijalankan dengan `bash bukti/anggota3-uji-live.sh` pada 20 Desember 2026 pukul 21.42 WIB, dari luar jaringan Render. Log lengkapnya ada di `bukti/anggota3-uji-live.log`.
+
+| Uji | Perintah | Hasil |
+|---|---|---|
+| L1 | `curl -si https://komputasi-awan-dan-terdistribusi.onrender.com/` | `HTTP/2 200`, `content-type: text/html`. Halaman menampilkan nama kelompok dan `Waktu server: ... UTC (UTC+0000)`. |
+| L2 | `curl -si https://komputasi-awan-dan-terdistribusi.onrender.com/health` | `HTTP/2 200`, `content-type: application/json`, isi `{"status":"ok","timestamp":"2026-12-20T14:42:51...+00:00"}`. JSON valid dan offset `+00:00`, jadi server Render memakai UTC (7 jam di belakang WIB). Aplikasinya tidak salah. |
+| L3 | `curl -sI http://komputasi-awan-dan-terdistribusi.onrender.com/health` | `301 Moved Permanently` dengan `location: https://...`. Request HTTP polos otomatis dialihkan ke HTTPS dan berakhir `200`. |
+| L4 | `curl -sv -o /dev/null https://komputasi-awan-dan-terdistribusi.onrender.com/` | TLS 1.3, sertifikat `*.onrender.com` dari Google Trust Services (CN=WE1), berlaku 19 November 2026 sampai 17 Februari 2027, nama host cocok, dan `SSL certificate verify ok`. |
+| L5 | `curl -sI https://komputasi-awan-dan-terdistribusi.onrender.com/health` | `server: cloudflare` dan `x-render-origin-server: gunicorn`. Koneksi publik diterima proxy platform, lalu diteruskan ke gunicorn dari start command kami. |
+| L6 | `curl -s -o /dev/null -w '%{http_code}' .../tidak-ada` | `404`, sesuai karena aplikasi hanya punya route `/` dan `/health`. |
+
+Kami tidak membuat, memasang, atau memperbarui sertifikat apa pun. Kode aplikasi dan start command juga tidak menyebut HTTPS sama sekali: gunicorn melayani HTTP biasa di port `$PORT`, dan Render yang menangani TLS di depannya. Dokumentasi Render menyebut setiap service mendapat sertifikat TLS gratis untuk subdomain `onrender.com`, dan semua request HTTP dialihkan ke HTTPS ([Render: TLS](https://render.com/docs/tls)). Hasil L3 dan L4 membuktikan keduanya berjalan tanpa konfigurasi dari kami.
+
+### Screenshot aplikasi live
+
+![Halaman / di URL publik Render](bukti/anggota3-live-index.png)
+
+![Endpoint /health di URL publik Render](bukti/anggota3-live-health.png)
+
+Screenshot diambil dengan Chromium headless oleh skrip yang sama. Bar abu-abu berisi URL dan waktu pengambilan ditambahkan skrip karena Chromium headless tidak menampilkan address bar.
+
+### Cara membangunkan aplikasi sebelum penilaian
+
+Render menidurkan service free setelah 15 menit tanpa traffic masuk, lalu butuh sekitar satu menit untuk bangun lagi. Selama itu browser menampilkan halaman loading ([Render: Free](https://render.com/docs/free)). Banner di dashboard Render (lihat `bukti/bukti-deploy-berhasil.png`) juga menyebut request bisa tertunda 50 detik atau lebih. Kalau dosen membuka link saat aplikasi sedang tidur, aplikasi tetap muncul, hanya lambat.
+
+Prosedur yang kami pakai:
+
+1. Sekitar 10 menit sebelum jadwal penilaian, bangunkan aplikasi dengan salah satu cara berikut.
+   - Linux/macOS: `bash bukti/anggota3-uji-live.sh bangun`. Skrip memanggil `/health` berulang sampai mendapat `200` (paling lama 3 menit) dan mencetak berapa detik yang dibutuhkan.
+   - Windows (PowerShell atau CMD): `curl.exe -s --max-time 120 https://komputasi-awan-dan-terdistribusi.onrender.com/health`. Kalau belum keluar JSON, ulangi.
+   - Tanpa terminal: buka https://komputasi-awan-dan-terdistribusi.onrender.com/health di browser dan tunggu sampai JSON muncul.
+2. Pastikan hasilnya `{"status":"ok", ...}`.
+3. Selama penilaian berlangsung, buka `/health` lagi kira-kira setiap 10 menit kalau belum ada yang mengakses aplikasi, supaya jeda 15 menit tidak tercapai.
+4. Kalau aplikasi tidak bangun dalam 3 menit, buka dashboard Render dan cek halaman Events dan Logs. Service bisa gagal start, atau ditangguhkan karena kuota bulanan habis.
+
+Ping otomatis 24 jam (misalnya lewat layanan uptime monitor) tidak kami pasang. Setiap workspace mendapat 750 jam instance free per bulan, dan kalau jam itu habis, service free ditangguhkan sampai bulan berikutnya ([Render: Free](https://render.com/docs/free)). Satu service yang menyala terus selama Desember memakai 744 jam, hampir seluruh kuota, sehingga service lain di workspace yang sama bisa ikut berhenti. Kalau memang perlu ping otomatis, aktifkan hanya selama rentang waktu penilaian.
+
+## Tanggung jawab kami vs platform: PaaS (Render) dibanding IaaS (Tugas 11)
+
+Model *Shared Responsibility* membagi tanggung jawab antara penyedia cloud dan pengguna. Di IaaS, penyedia hanya mengurus perangkat keras, jaringan fisik, dan virtualisasi, sedangkan semua yang ada di dalam VM menjadi tanggung jawab pengguna. Di PaaS, garis pembaginya naik: platform juga mengurus sistem operasi, runtime, web server di depan aplikasi, jaringan publik, dan TLS. Yang tersisa untuk kami adalah kode, dependency, konfigurasi aplikasi, dan data.
+
+Kolom IaaS menggambarkan yang harus kami kerjakan kalau aplikasi yang sama dideploy manual di VM seperti Tugas 11. Kolom PaaS menggambarkan yang benar-benar kami lakukan di Render pada tugas ini.
+
+| Aspek | IaaS (VM, Tugas 11): siapa dan apa yang dikerjakan | PaaS (Render, Tugas 12): siapa dan apa yang dikerjakan | Bukti di tugas ini |
+|---|---|---|---|
+| Perangkat keras, data center, virtualisasi | Penyedia cloud | Platform | - |
+| Ukuran mesin | **Kami** memilih tipe instance, vCPU, RAM, ukuran disk, dan image OS | **Kami** hanya memilih paket (Free: 0.1 CPU, 512 MB RAM). Mesin dan OS di baliknya tidak terlihat | `bukti/anggota2-render-config.png` |
+| Instalasi OS dan patch keamanan | **Kami** menjalankan `apt update && apt upgrade`, memantau CVE kernel/OpenSSL, dan reboot bila perlu | **Platform**. Kami tidak punya akses ke OS, bahkan SSH tidak tersedia di tier Free | Dokumentasi Render: Free |
+| Runtime Python | **Kami** memasang `python3`, `python3-venv`, `pip`, dan memperbarui versinya | **Platform** menyediakan Python (default 3.14 untuk service baru). Kami cukup mengunci versi lewat `PYTHON_VERSION` bila perlu | Catatan Anggota 1 di `JURNAL.md` |
+| Dependency aplikasi | **Kami** membuat venv dan menjalankan `pip install -r requirements.txt` lewat SSH | **Kami** tetap menulis `requirements.txt`. **Platform** yang menjalankan build command di setiap deploy | Build command di dashboard |
+| Web server dan process manager | **Kami** memasang gunicorn, membuat unit systemd supaya proses jalan lagi setelah crash atau reboot, dan biasanya memasang Nginx sebagai reverse proxy | **Kami** hanya menulis start command `gunicorn app:app --bind 0.0.0.0:$PORT`. **Platform** menjalankan proses, me-restart-nya, dan menyediakan proxy di depannya | L5: `server: cloudflare`, `x-render-origin-server: gunicorn` |
+| Port dan firewall | **Kami** membuka port 22/80/443 di security group dan firewall OS (`ufw`), dan menutup sisanya | **Platform** menentukan port lewat `PORT` dan hanya meneruskan traffic publik ke port itu. Kami tidak mengatur firewall apa pun | Log Render: `Listening at: http://0.0.0.0:10000` |
+| Alamat publik dan DNS | **Kami** memakai IP publik VM, atau membeli domain lalu membuat record A | **Platform** langsung memberi subdomain `komputasi-awan-dan-terdistribusi.onrender.com` | L1, L2 |
+| TLS/HTTPS | **Kami** memasang Certbot, menerbitkan sertifikat Let's Encrypt, menjadwalkan renew sebelum 90 hari, dan mengatur redirect HTTP ke HTTPS di Nginx | **Platform**. Sertifikat diterbitkan dan diperbarui otomatis, HTTP dialihkan ke HTTPS | L3: `301` ke `https://`. L4: sertifikat Google Trust Services, valid sampai 17 Februari 2027 |
+| Proses deploy | **Kami** masuk lewat SSH, `git pull`, memasang ulang dependency, lalu `systemctl restart` | **Platform** otomatis build dan deploy ulang setiap ada push ke folder `app/` | Konfigurasi Root Directory di dashboard |
+| Log dan monitoring | **Kami** membaca `journalctl` atau log Nginx di VM, dan memasang monitoring sendiri | **Platform** menyediakan halaman Logs, Events, dan Metrics di dashboard | `bukti/bukti-deploy-berhasil.png` |
+| Ketersediaan | **Kami** menjaga VM tetap menyala dan membayar selama VM berjalan | **Platform** menjalankan service, tetapi tier Free tidur setelah 15 menit. **Kami** yang bertanggung jawab membangunkannya sebelum penilaian | Prosedur di atas |
+| Kode aplikasi dan keamanannya | **Kami** | **Kami**, tetap. Contohnya pemantauan advisory Flask 3.0.3 (CVE-2026-27205) dicatat Anggota 1 | `JURNAL.md` |
+| Data dan rahasia (password, API key) | **Kami** | **Kami**, tetap. Rahasia disimpan sebagai environment variable di dashboard, bukan di repo. Filesystem service Free hilang setiap redeploy atau sleep, jadi data permanen butuh database terpisah | Dokumentasi Render: Free |
+| Akun dan akses | **Kami** menjaga key SSH dan akun penyedia cloud | **Kami** menjaga akun GitHub dan Render (password kuat, 2FA), karena siapa pun yang memegang akun bisa mengubah atau menghapus service | - |
+
+Ringkasnya, di PaaS kami tinggal mengurus kode, `requirements.txt`, build dan start command, rahasia aplikasi, akun, dan memastikan aplikasi bangun saat dinilai. OS, runtime, web server, port, DNS, dan TLS berpindah ke platform. Harganya, kami kehilangan kendali: tidak bisa SSH ke mesin, tidak bisa memasang paket OS sendiri, tidak memilih versi OpenSSL atau kernel, dan harus menerima batasan tier Free seperti sleep dan filesystem yang tidak permanen.
+
 ## Struktur Submission
 
 ```

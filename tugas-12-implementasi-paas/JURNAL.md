@@ -31,6 +31,16 @@ Semua uji dijalankan dengan `bash bukti/anggota1-uji-lokal.sh` pada 20 Desember 
 
 Baris `GET /favicon.ico ... 404` di log T1 muncul karena Chromium meminta favicon saat mengambil screenshot, dan aplikasi ini memang tidak punya favicon. Bar abu-abu berisi URL dan waktu pengambilan di atas tiap screenshot ditambahkan oleh skrip, karena Chromium headless tidak menampilkan address bar.
 
+## Verifikasi live Anggota 3 (Duarte Sebastian)
+
+- Verifikasi dijalankan dengan `bash bukti/anggota3-uji-live.sh` pada 20 Desember 2026 pukul 21.42 WIB. Hasilnya tersimpan di `bukti/anggota3-uji-live.log`, `bukti/anggota3-live-index.png`, dan `bukti/anggota3-live-health.png`.
+- `/` dan `/health` menjawab `HTTP/2 200` lewat HTTPS. JSON `/health` valid dengan offset `+00:00`, jadi jam server Render memakai UTC.
+- `http://` dialihkan `301` ke `https://`. Sertifikat `*.onrender.com` diterbitkan Google Trust Services dan berlaku sampai 17 Februari 2027. Kami tidak mengonfigurasi sertifikat apa pun.
+- Header `server: cloudflare` dan `x-render-origin-server: gunicorn` menunjukkan proxy platform berada di depan gunicorn dari start command kami.
+- Tidak ada error. Satu catatan teknis: saat skrip dijalankan di balik proxy HTTP, `curl -si` ikut menampilkan baris `HTTP/1.1 200 Connection Established` milik proxy, bukan milik Render. Skrip memakai `--suppress-connect-headers` supaya baris itu tidak masuk log.
+- Waktu bangun dari sleep belum terukur, karena saat uji aplikasi sudah aktif (`/health` menjawab dalam 1 detik). Untuk mengukurnya, biarkan aplikasi tanpa akses lebih dari 15 menit, lalu jalankan `bash bukti/anggota3-uji-live.sh bangun`.
+- Prosedur membangunkan aplikasi sebelum penilaian ada di `README.md`, bagian "Cara membangunkan aplikasi sebelum penilaian".
+
 ### Pemeriksaan `requirements.txt`
 
 `requirements.txt` sudah berisi `flask==3.0.3` dan `gunicorn==22.0.0`, dan `pip check` tidak menemukan dependency yang rusak. Flask dipakai aplikasi, sedangkan gunicorn hanya dipakai start command di PaaS. Versi keduanya tidak kami ubah. Data advisory di PyPI yang kami cek pada 20 Desember 2026:
