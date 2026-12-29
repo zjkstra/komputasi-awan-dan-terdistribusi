@@ -149,6 +149,80 @@ Ping otomatis 24 jam (misalnya lewat layanan uptime monitor) tidak kami pasang. 
 
 ## Tanggung jawab kami vs platform: PaaS (Render) dibanding IaaS (Tugas 11)
 
+## Keterbatasan PaaS dan Kondisi Penggunaan IaaS (Anggota 4)
+
+### Keterbatasan PaaS
+
+PaaS memudahkan proses deployment karena pengembang tidak perlu mengelola sistem operasi, instalasi web server, maupun konfigurasi infrastruktur secara langsung. Namun, kemudahan tersebut memiliki keterbatasan, terutama ketika aplikasi membutuhkan konfigurasi sistem yang lebih spesifik.
+
+Beberapa keterbatasan PaaS antara lain:
+
+1. **Keterbatasan instalasi library sistem operasi**  
+   PaaS umumnya membatasi akses terhadap sistem operasi. Jika aplikasi membutuhkan library khusus, driver perangkat keras, atau dependensi sistem yang tidak tersedia pada platform, pengembang mungkin tidak dapat memasangnya secara langsung.
+
+2. **Kontrol infrastruktur terbatas**  
+   Pengembang tidak memiliki akses penuh untuk mengatur kernel, konfigurasi sistem operasi, firewall, maupun layanan sistem lainnya.
+
+3. **Ketergantungan pada platform**  
+   Aplikasi harus mengikuti runtime, versi bahasa pemrograman, dan konfigurasi yang didukung oleh penyedia PaaS. Perubahan kebijakan atau dukungan platform dapat memengaruhi aplikasi.
+
+4. **Batasan sumber daya dan layanan gratis**  
+   Pada tier Free Render, terdapat batasan CPU, RAM, jam penggunaan, serta mekanisme sleep ketika aplikasi tidak menerima traffic dalam periode tertentu.
+
+### Kapan IaaS atau Kontainer Custom Lebih Tepat?
+
+IaaS atau kontainer custom lebih sesuai digunakan apabila aplikasi membutuhkan kendali infrastruktur dan konfigurasi sistem yang tidak dapat dipenuhi oleh PaaS standar.
+
+Contohnya:
+- Aplikasi membutuhkan driver perangkat keras atau library sistem operasi khusus.
+- Aplikasi memerlukan konfigurasi kernel, firewall, atau layanan sistem tertentu.
+- Pengembang membutuhkan kendali penuh terhadap versi sistem operasi dan dependensi sistem.
+- Aplikasi memerlukan konfigurasi jaringan dan lingkungan runtime yang lebih kompleks.
+
+Pada kondisi tersebut, IaaS memberikan akses lebih luas melalui virtual machine sehingga pengembang dapat mengatur sistem operasi dan dependensi sesuai kebutuhan. Alternatif lainnya adalah menggunakan kontainer custom agar dependensi aplikasi dapat dikemas bersama lingkungan eksekusinya.
+
+**Kesimpulan:** PaaS lebih tepat untuk aplikasi web sederhana seperti FoodGo karena pengembang dapat berfokus pada kode dan proses deployment. Sementara itu, IaaS atau kontainer custom lebih tepat ketika aplikasi membutuhkan kontrol sistem operasi, konfigurasi infrastruktur, atau dependensi khusus yang tidak didukung oleh PaaS.
+
+## Audit Repository dan Struktur Submission (Anggota 4)
+
+### Pemeriksaan Repository
+
+Sebelum submission, dilakukan pemeriksaan terhadap struktur repository untuk memastikan seluruh file yang diperlukan tersedia dan tidak terdapat file sementara yang tidak seharusnya diunggah ke GitHub.
+
+Pemeriksaan difokuskan pada beberapa hal berikut:
+
+1. Memastikan file utama aplikasi, yaitu `app/app.py` dan `app/requirements.txt`, tersedia.
+2. Memastikan file dokumentasi `README.md` dan `JURNAL.md` tersedia.
+3. Memastikan screenshot bukti pengujian lokal, konfigurasi Render, dan pengujian aplikasi live tersimpan di folder `bukti/`.
+4. Memastikan folder virtual environment seperti `venv/` atau `.venv/` tidak ikut dimasukkan ke repository karena berisi dependensi lokal yang dapat diinstal kembali melalui `requirements.txt`.
+5. Memastikan tidak terdapat file rahasia seperti `.env`, API key, atau password yang ikut terunggah.
+
+### Bukti Audit Repository
+
+Pemeriksaan dilakukan melalui Visual Studio Code dan Git untuk melihat struktur folder serta file yang akan dimasukkan ke repository.
+
+![Bukti pemeriksaan struktur repository](bukti/anggota4-bukti-audit.png)
+
+### Pengujian Aplikasi dari Browser Incognito
+
+Selain memeriksa repository, aplikasi juga diuji melalui browser dalam mode Incognito. Pengujian ini dilakukan untuk memastikan aplikasi dapat diakses tanpa bergantung pada sesi login, cache, maupun cookie dari browser sebelumnya.
+
+Hasil pengujian menunjukkan bahwa:
+
+- Halaman utama `/` dapat diakses melalui URL publik Render.
+- Halaman menampilkan informasi kelompok dan waktu server.
+- Endpoint `/health` dapat diakses dan memberikan respons JSON dengan status `ok`.
+
+Bukti pengujian:
+
+![Halaman utama melalui browser Incognito](bukti/anggota4-incognito-index.png)
+
+![Endpoint health melalui browser Incognito](bukti/anggota4-incognito-health.png)
+
+### Kesimpulan Audit
+
+Berdasarkan pemeriksaan repository dan pengujian browser Incognito, struktur submission telah diperiksa dari sisi kelengkapan file, dokumentasi, dan bukti pengujian. Pengujian Incognito juga memberikan verifikasi tambahan bahwa aplikasi dapat diakses melalui URL publik tanpa bergantung pada sesi browser sebelumnya.
+
 Model *Shared Responsibility* membagi tanggung jawab antara penyedia cloud dan pengguna. Di IaaS, penyedia hanya mengurus perangkat keras, jaringan fisik, dan virtualisasi, sedangkan semua yang ada di dalam VM menjadi tanggung jawab pengguna. Di PaaS, garis pembaginya naik: platform juga mengurus sistem operasi, runtime, web server di depan aplikasi, jaringan publik, dan TLS. Yang tersisa untuk kami adalah kode, dependency, konfigurasi aplikasi, dan data.
 
 Kolom IaaS menggambarkan yang harus kami kerjakan kalau aplikasi yang sama dideploy manual di VM seperti Tugas 11. Kolom PaaS menggambarkan yang benar-benar kami lakukan di Render pada tugas ini.
